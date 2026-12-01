@@ -26,6 +26,8 @@ public class ApiFactory : WebApplicationFactory<Program>
     {
         // Not "Development", so the app does not try to migrate and seed SQL Server.
         builder.UseEnvironment("Testing");
+        // The tests sign in many times from one address; the limit has its own test.
+        builder.UseSetting("RateLimit:LoginPerMinute", "1000");
 
         builder.ConfigureServices(services =>
         {

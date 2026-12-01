@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using MpftClinicSpace.Api.Data;
 using MpftClinicSpace.Api.Dtos;
@@ -16,6 +17,7 @@ namespace MpftClinicSpace.Api.Controllers;
 public class AuthController(AppDbContext db, AuditService audit) : ControllerBase
 {
     [HttpPost("login")]
+    [EnableRateLimiting("login")]
     public async Task<ActionResult<UserResponse>> Login(LoginRequest request)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.Email == request.Email);

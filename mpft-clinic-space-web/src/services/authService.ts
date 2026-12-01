@@ -15,6 +15,7 @@ export async function login(email: string, password: string): Promise<User> {
   })
 
   if (response.status === 401) throw new Error('Invalid email or password.')
+  if (response.status === 429) throw new Error('Too many sign-in attempts. Wait a minute and try again.')
   if (!response.ok) throw new Error('Something went wrong. Please try again.')
 
   return response.json()

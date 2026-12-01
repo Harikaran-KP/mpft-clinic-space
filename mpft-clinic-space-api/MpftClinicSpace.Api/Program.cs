@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using MpftClinicSpace.Api.Data;
 using MpftClinicSpace.Api.Entities;
@@ -50,6 +52,17 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
+// Slows down password guessing: each IP address may try to sign in a limited number of times a minute.
+// (Behind a proxy every user would share one address; the proxy's forwarded address would be needed.)
+var loginPerMinute = builder.Configuration.GetValue("RateLimit:LoginPerMinute", 10);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = loginPerMinute, Window = TimeSpan.FromMinutes(1) }));
+});
+
 var app = builder.Build();
 
 // Local development only: create or update the database and load the starting data,
@@ -84,6 +97,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
