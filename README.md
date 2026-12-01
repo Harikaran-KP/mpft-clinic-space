@@ -12,6 +12,17 @@ A small internal web application for the MPFT Band 6 Applications Developer prac
 | Web app | [`mpft-clinic-space-web`](mpft-clinic-space-web) | React, TypeScript, Vite, Tailwind CSS, styled to the NHS Design System |
 | Decisions | [`docs/decisions.md`](docs/decisions.md) | Every decision, assumption and trade-off, with reasons |
 
+**What the brief asks the README to cover, and where it is:**
+
+| Requirement | Section |
+|---|---|
+| Running the application locally | [1](#1-what-you-need-installed) to [7](#7-try-the-main-journey) |
+| Database setup, migrations and seed data | [3. Database](#3-database) |
+| Running the automated tests | [9. Automated tests](#9-automated-tests) |
+| Demonstrating email notifications | [8. Email notifications](#8-email-notifications) |
+| Assumptions, design decisions and trade-offs | [10](#10-design-decisions-assumptions-and-trade-offs), and in full in [`docs/decisions.md`](docs/decisions.md) |
+| AI-assisted development tools used | [11. AI-assisted development](#11-ai-assisted-development) |
+
 ---
 
 ## 1. What you need installed
