@@ -31,7 +31,7 @@ A small internal web application for the MPFT Band 6 Applications Developer prac
 |---|---|---|
 | .NET SDK | 10.0 or later | `dotnet --version` |
 | Node.js | 22.13 or later (20.19 or later also works) | `node --version` |
-| SQL Server | LocalDB (see below), or SQL Server in Docker | `sqllocaldb info` |
+| SQL Server | LocalDB (see below) | `sqllocaldb info` |
 
 **LocalDB** ships with Visual Studio (the "ASP.NET and web development" workload) and with SQL Server Express. A normal Windows developer machine already has it.
 
@@ -51,7 +51,7 @@ You do **not** need to run any SQL script. On first start in the Development env
 
 It only fills tables that are empty, so it is safe to start the API repeatedly.
 
-### Option A: SQL Server LocalDB (default, nothing to configure)
+### SQL Server LocalDB (nothing to configure)
 
 The default connection string is in `mpft-clinic-space-api/MpftClinicSpace.Api/appsettings.json`:
 
@@ -60,20 +60,6 @@ Server=(localdb)\MSSQLLocalDB;Database=MpftClinicSpace;Trusted_Connection=True;T
 ```
 
 It uses your Windows login, so there is no password to set.
-
-### Option B: SQL Server in Docker
-
-> The author has not run this route (the image was not available on the development machine), so treat it as a starting point.
-
-```powershell
-docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=Your_strong_Passw0rd" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest
-```
-
-Then point the API at it. This keeps the setting on your machine and out of git:
-
-```powershell
-dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=MpftClinicSpace;User Id=sa;Password=Your_strong_Passw0rd;TrustServerCertificate=True" --project mpft-clinic-space-api/MpftClinicSpace.Api
-```
 
 ### Start again from an empty database
 
@@ -178,7 +164,7 @@ To check that every test can fail, 186 deliberate breaks were made, one at a tim
 The full list, with the alternatives considered, is in **[`docs/decisions.md`](docs/decisions.md)**. The ones that matter most:
 
 - **Stack:** React + TypeScript and ASP.NET Core / SQL Server, matching the team's core stack. A single-page app talking to its own API.
-- **Sign-in:** cookie authentication (`HttpOnly`, `SameSite=Strict`) with BCrypt-hashed passwords. Production would use Microsoft Entra, as the handout says.
+- **Sign-in:** cookie authentication (`HttpOnly`, `SameSite=Strict`) with BCrypt-hashed passwords. Production would use Microsoft Entra, as per the exercise handout document.
 - **Extra protection:** calls that change data must carry a custom header (against cross-site request forgery), sign-in is limited to 10 attempts a minute per IP address, and the API itself requires every answer the form requires.
 - **Access control in three layers:** signed in, role (`Admin` / `Requester`), and ownership (a requester can only open their own requests). The API enforces all of it; hiding links in the web app is only a convenience.
 - **A decision is final:** one SQL statement checks the status and changes it, so two admins cannot both decide the same request. Only requests still *Submitted* can be decided.
@@ -198,7 +184,7 @@ Claude Code (Anthropic) was used throughout: to scaffold and draft code, to revi
 | Problem | Likely cause and fix |
 |---|---|
 | `Bad Gateway` in the browser | The API is not running. Start it (step 4). |
-| API stops with *"specified LocalDB instance does not exist"* or a login error | LocalDB is not installed or not usable. Install it, or use the Docker option (section 3, Option B). |
+| API stops with *"specified LocalDB instance does not exist"* or a login error | LocalDB is not installed or not usable. Install it (it comes with Visual Studio or SQL Server Express), or point the connection string at another SQL Server. |
 | `Failed to determine the https port for redirect` | A normal warning when running over plain HTTP. Ignore it. |
 | Audit trail or lists are empty after pulling new code | Restart the API: the running copy is older than the web app. |
 | Port 5173 or 5179 already in use | Stop the other program, or change the port in `vite.config.ts` / `launchSettings.json`. |
