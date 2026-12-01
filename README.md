@@ -126,7 +126,7 @@ When a request is accepted or rejected the requester is emailed. Real mail serve
 
 ## 9. Automated tests
 
-There are **107 automated tests**: 60 for the API and 47 for the web app. Neither set needs SQL Server, a browser or any set-up.
+There are **127 automated tests**: 75 for the API and 52 for the web app. Neither set needs SQL Server, a browser or any set-up.
 
 **API** (xUnit), from the repo root:
 
@@ -160,7 +160,7 @@ npm test
 - **Two admins deciding at the same moment** is not tested in parallel. A second decision made after the first is. The one-statement update that makes the parallel case safe was checked by hand with `curl` (see `docs/decisions.md`, M-09 and M-21).
 - **No end-to-end browser tests**, no visual checks, and no real SMTP delivery.
 
-To check that every test can fail, 168 deliberate breaks were made, one at a time, in throwaway copies of the code (for example allowing a second decision, skipping the ownership check, switching off HTML escaping, ignoring summer time, pre-selecting a Yes/No answer). For each test, the breaks that fail it were listed. That found weak spots, which were then fixed: an API test that no single break could fail, a case that only tested ASP.NET itself, behaviours that no test noticed (such as the UK-to-UTC conversion on a new request, which a winter date hides), and tests that worked out their expected value with the code being tested. **167 of the 168 breaks are now caught.** The one that is not (trimming spaces from the sign-in email) cannot be seen from a test, because a browser's email field removes the spaces itself. One API test, `WhenNotSignedIn_CreatingARequestReturns401`, fails only if two guards are removed together, and is marked as weak in the code.
+To check that every test can fail, 185 deliberate breaks were made, one at a time, in throwaway copies of the code (for example allowing a second decision, skipping the ownership check, switching off HTML escaping, ignoring summer time, pre-selecting a Yes/No answer). For each test, the breaks that fail it were listed. That found weak spots, which were then fixed: an API test that no single break could fail, a case that only tested ASP.NET itself, behaviours that no test noticed (such as the UK-to-UTC conversion on a new request, which a winter date hides), and tests that worked out their expected value with the code being tested. **184 of the 185 breaks are now caught.** The one that is not (trimming spaces from the sign-in email) cannot be seen from a test, because a browser's email field removes the spaces itself. One API test, `WhenNotSignedIn_CreatingARequestReturns401`, fails only if two guards are removed together, and is marked as weak in the code.
 
 ## 10. Design decisions, assumptions and trade-offs
 
@@ -168,6 +168,7 @@ The full list, with the alternatives considered, is in **[`docs/decisions.md`](d
 
 - **Stack:** React + TypeScript and ASP.NET Core / SQL Server, matching the team's core stack. A single-page app talking to its own API.
 - **Sign-in:** cookie authentication (`HttpOnly`, `SameSite=Strict`) with BCrypt-hashed passwords. Production would use Microsoft Entra, as the handout says.
+- **Extra protection:** calls that change data must carry a custom header (against cross-site request forgery), sign-in is limited to 10 attempts a minute per IP address, and the API itself requires every answer the form requires.
 - **Access control in three layers:** signed in, role (`Admin` / `Requester`), and ownership (a requester can only open their own requests). The API enforces all of it; hiding links in the web app is only a convenience.
 - **A decision is final:** one SQL statement checks the status and changes it, so two admins cannot both decide the same request. Only requests still *Submitted* can be decided.
 - **Audit trail:** an append-only table written in the same transaction as the change it records. It covers sign-ins (including failures), request created, viewed by an admin, accepted, rejected, access denied, and every email. Only admins can see it.
