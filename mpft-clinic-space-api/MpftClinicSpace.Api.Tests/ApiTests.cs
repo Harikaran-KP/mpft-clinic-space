@@ -358,12 +358,14 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     // ("Submitted" is a real status but not a decision. An unknown word is rejected by ASP.NET's own
     // JSON reading, not by our code, so no test of ours could fail it and it is not tested here.)
-    [Fact]
-    public async Task Deciding_WithSubmittedAsTheDecision_Returns400()
+    [Theory]
+    [InlineData("Submitted")]
+    [InlineData(99)] // a number that is not a status at all: must not reach the database constraint
+    public async Task Deciding_WithAnythingButAcceptedOrRejected_Returns400(object decision)
     {
         var id = await CreateRequestAsync(await RileyAsync());
 
-        var response = await (await PatAsync()).PostAsJsonAsync($"/api/requests/{id}/decision", new { decision = "Submitted" });
+        var response = await (await PatAsync()).PostAsJsonAsync($"/api/requests/{id}/decision", new { decision });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

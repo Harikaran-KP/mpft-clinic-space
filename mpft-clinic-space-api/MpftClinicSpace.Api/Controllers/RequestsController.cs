@@ -38,7 +38,7 @@ public class RequestsController(RequestService requests) : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Decide(int id, DecideRequest dto)
     {
-        if (dto.Decision == RequestStatus.Submitted)
+        if (dto.Decision is not (RequestStatus.Accepted or RequestStatus.Rejected))
         {
             ModelState.AddModelError(nameof(dto.Decision), "Choose Accepted or Rejected.");
             return ValidationProblem(ModelState);
