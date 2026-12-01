@@ -114,10 +114,10 @@ These are the exercise's sample users. The passwords are public test data and ar
 
 ## 7. Try the main journey
 
-1. Sign in as **riley.green@example.nhs.uk**. Open **New request** and submit the empty form to see the validation errors, then complete it (the start must be in the future) and submit. Check **My requests**: the new request shows as *Submitted*.
-2. Sign out. Sign in as **pat.jones@example.nhs.uk**. Open **All requests** (try the search, status filter and sort), open the new request, optionally type a reason, and **Accept** or **Reject** it. A decision is final, and the request's *History* shows what happened.
+1. Sign in as a requester (for example **riley.green@example.nhs.uk**, password in section 6). Open **New request** and submit the empty form to see the validation errors, then complete it (the start must be in the future) and submit. Check **My requests**: the new request shows as *Submitted*.
+2. Sign out. Sign in as an administrator (for example **pat.jones@example.nhs.uk**). Open **All requests** (try the search, status filter and sort), open the new request, optionally type a reason, and **Accept** or **Reject** it. A decision is final, and the request's *History* shows what happened.
 3. Open **Audit trail** to see every action. Filter by action, user, request number or date.
-4. Sign back in as the requester: the status and the reason now show.
+4. Sign back in as the same requester: the status and the reason now show.
 
 ## 8. Email notifications
 
