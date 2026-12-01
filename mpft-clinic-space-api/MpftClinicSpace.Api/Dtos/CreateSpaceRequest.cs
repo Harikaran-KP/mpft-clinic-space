@@ -23,8 +23,12 @@ public class CreateSpaceRequest
     [Required]
     public DateTime? End { get; set; }
 
-    public bool SinkRequired { get; set; }
-    public bool ClinicalCouchRequired { get; set; }
+    // Nullable and required, so a missing answer is refused instead of quietly becoming "No".
+    [Required(ErrorMessage = "Select yes if a sink is required.")]
+    public bool? SinkRequired { get; set; }
+
+    [Required(ErrorMessage = "Select yes if a clinical couch is required.")]
+    public bool? ClinicalCouchRequired { get; set; }
 
     [MaxLength(1000)]
     public string? AdditionalRequirements { get; set; }

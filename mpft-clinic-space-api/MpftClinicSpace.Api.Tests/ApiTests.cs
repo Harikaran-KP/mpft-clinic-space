@@ -223,8 +223,45 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var errors = (await JsonOf(response)).GetProperty("errors");
-        foreach (var field in new[] { "CostCode", "BudgetHolderName", "BudgetHolderEmail", "TermsAccepted" })
+        // This form also leaves out both Yes/No answers, so those are named too.
+        foreach (var field in new[] { "CostCode", "BudgetHolderName", "BudgetHolderEmail", "TermsAccepted", "SinkRequired", "ClinicalCouchRequired" })
             Assert.True(errors.TryGetProperty(field, out _), $"expected an error for {field}");
+    }
+
+    [Fact]
+    public async Task CreatingARequest_WithoutTheYesNoAnswers_IsRefusedAndNotQuietlySavedAsNo()
+    {
+        var riley = await RileyAsync();
+        var requestsBefore = (await JsonOf(await riley.GetAsync("/api/requests"))).GetArrayLength();
+
+        // A valid form, with the two Yes/No answers taken out (as an API client might leave them out).
+        var form = JsonSerializer.Deserialize<Dictionary<string, object?>>(JsonSerializer.Serialize(ValidForm()))!;
+        form.Remove("sinkRequired");
+        form.Remove("clinicalCouchRequired");
+        var response = await riley.PostAsJsonAsync("/api/requests", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await JsonOf(response)).GetProperty("errors");
+        Assert.Equal("Select yes if a sink is required.", errors.GetProperty("SinkRequired")[0].GetString());
+        Assert.Equal("Select yes if a clinical couch is required.", errors.GetProperty("ClinicalCouchRequired")[0].GetString());
+        Assert.Equal(requestsBefore, (await JsonOf(await riley.GetAsync("/api/requests"))).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task CreatingARequest_AnsweringNoToBoth_IsAcceptedAndSavedAsNo()
+    {
+        var riley = await RileyAsync();
+        var form = JsonSerializer.Deserialize<Dictionary<string, object?>>(JsonSerializer.Serialize(ValidForm()))!;
+        form["sinkRequired"] = false;
+        form["clinicalCouchRequired"] = false;
+
+        var created = await riley.PostAsJsonAsync("/api/requests", form);
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await JsonOf(created)).GetProperty("id").GetInt32();
+        var details = await JsonOf(await riley.GetAsync($"/api/requests/{id}"));
+        Assert.False(details.GetProperty("sinkRequired").GetBoolean());
+        Assert.False(details.GetProperty("clinicalCouchRequired").GetBoolean());
     }
 
     [Fact]
@@ -240,6 +277,8 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             buildingId = 99999,
             start = "2020-01-01T10:00",
             end = "2019-01-01T10:00",
+            sinkRequired = false,
+            clinicalCouchRequired = false,
             termsAccepted = true
         });
 

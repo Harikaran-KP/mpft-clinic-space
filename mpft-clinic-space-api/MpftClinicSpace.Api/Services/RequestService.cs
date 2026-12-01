@@ -56,8 +56,8 @@ public class RequestService(AppDbContext db, AuditService audit, DecisionEmailSe
             BudgetHolderEmail = dto.BudgetHolderEmail.Trim(),
             StartUtc = UkToUtc(dto.Start.Value),
             EndUtc = UkToUtc(dto.End.Value),
-            SinkRequired = dto.SinkRequired,
-            ClinicalCouchRequired = dto.ClinicalCouchRequired,
+            SinkRequired = dto.SinkRequired!.Value,
+            ClinicalCouchRequired = dto.ClinicalCouchRequired!.Value,
             AdditionalRequirements = string.IsNullOrWhiteSpace(dto.AdditionalRequirements)
                 ? null
                 : dto.AdditionalRequirements.Trim(),
