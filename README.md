@@ -107,19 +107,30 @@ These are the exercise's sample users. The passwords are public test data and ar
 
 ## 8. Email notifications
 
-When a request is accepted or rejected the requester is emailed. Real mail servers are not needed to see this:
+When an administrator accepts or rejects a request, the requester is sent an email with the outcome and the reason (if one was given).
 
-- **Every notification is saved** as an HTML file in `mpft-clinic-space-api/MpftClinicSpace.Api/sent-emails/` (ignored by git). Open it in a browser. To keep a copy as a PDF, print it to PDF.
-- The request's **History** and the **Audit trail** record each email as `EmailSent` (or `EmailFailed` with the reason), with the actor `system`.
-- The sample users have fake `@example.nhs.uk` addresses, so to send to a real inbox set a **test recipient**. Every email then goes to that address instead, with a "Test mode" note saying who it was meant for:
+**Nothing needs to be set up to see these emails.** The sample users have fake `@example.nhs.uk` addresses, so instead of needing a mail server, the API **saves every email as an HTML file** on disk. That file is the email, exactly as it would be sent.
+
+**To see one:**
+
+1. Follow section 7 up to the point where an administrator accepts or rejects a request.
+2. Open the folder `mpft-clinic-space-api/MpftClinicSpace.Api/sent-emails/`. It is created the first time an email is sent (and is ignored by git).
+3. Open the newest file in a browser. File names start with the date and time, then the recipient, for example `20261201-101530-123-riley.green@example.nhs.uk.html`. To keep a copy as a PDF, print the page to PDF.
+4. In the app, the request's **History** and the **Audit trail** show a matching `EmailSent` row, with the user `system`.
+
+**If sending fails**, the decision is still saved and the audit trail records `EmailFailed` with the reason. A mail problem never undoes a decision.
+
+**Optional: send real email.** Both settings go in user secrets, so nothing is stored in git. Restart the API afterwards.
+
+- *Test recipient:* every email goes to your address instead of the requester's, with a "Test mode" note saying who it was meant for.
 
   ```powershell
   dotnet user-secrets set "Email:TestRecipient" "you@example.com" --project mpft-clinic-space-api/MpftClinicSpace.Api
   ```
 
-- To also send over SMTP, set `Email:Smtp:Host`, `Email:Smtp:User` and `Email:Smtp:Password` the same way (optional: `Port`, default 587, `EnableSsl`, default true, and `From`). Restart the API afterwards.
+- *SMTP:* set `Email:Smtp:Host`, `Email:Smtp:User` and `Email:Smtp:Password` the same way (optional: `Port`, default 587, `EnableSsl`, default true, and `From`). The file is still saved as well.
 
-> **Tested:** the file route, the test recipient, and a failing SMTP server (the decision still saves and `EmailFailed` is recorded). **Not tested:** delivery through a real SMTP server.
+> **Tested:** the saved file, the test recipient, and a failing SMTP server. **Not tested:** delivery through a real SMTP server.
 
 ## 9. Automated tests
 

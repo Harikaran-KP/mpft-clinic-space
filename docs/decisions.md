@@ -41,7 +41,7 @@ Status key: **Agreed** (confirmed), **Proposed** (awaiting confirmation), **Open
 | D-24 | UI | **The new request form stays on one page** (sections: your details, budget, location, when, requirements, terms), not a multi-step "one question per page" form with Back, Continue and a Check your answers page | The form has about 10 questions, which fits one scrolling page; the handout asks for a proportionate scope and the core workflow done well. A stepped form would need form state kept across steps, per-step validation, a Check your answers page and more tests, with little time left | Less like the longer NHS and GOV.UK journeys, and no review screen before submitting. A three-step version (budget / location and when / requirements and terms, then Check your answers) was considered and could be added later as a separate change | Agreed |
 | D-16 | Way of working | **The author creates the projects** (backend solution and React app). Code is then added piece by piece, each piece discussed first, so the author knows where everything is and can explain it at interview | Understanding and ownership of the solution is required by the handout (AI use section) | Slower than generating everything at once, but safer and easier to defend | Agreed |
 
-## 2. Data model (agreed table by table)
+## 2. Data model
 
 ### Tables
 
