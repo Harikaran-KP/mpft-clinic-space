@@ -19,7 +19,7 @@ A small internal web application for the MPFT Band 6 Applications Developer prac
 | Tool | Version | Check with |
 |---|---|---|
 | .NET SDK | 10.0 or later | `dotnet --version` |
-| Node.js | 22.12 or later (20.19+ also works) | `node --version` |
+| Node.js | 22.13 or later (20.19 or later also works) | `node --version` |
 | SQL Server | LocalDB (see below), or SQL Server in Docker | `sqllocaldb info` |
 
 **LocalDB** ships with Visual Studio (the "ASP.NET and web development" workload) and with SQL Server Express. A normal Windows developer machine already has it.
@@ -126,7 +126,41 @@ When a request is accepted or rejected the requester is emailed. Real mail serve
 
 ## 9. Automated tests
 
-Automated tests are added in the next commit; this section will explain how to run them.
+There are **107 automated tests**: 60 for the API and 47 for the web app. Neither set needs SQL Server, a browser or any set-up.
+
+**API** (xUnit), from the repo root:
+
+```powershell
+dotnet test
+```
+
+Stop the API first if it is running, because `dotnet test` rebuilds it and Windows locks the running files.
+
+**Web app** (Vitest and Testing Library), from `mpft-clinic-space-web`:
+
+```powershell
+npm test
+```
+
+### What they cover
+
+| Area | Examples |
+|---|---|
+| Rules | A start in the past or an end that is not after the start is refused. UK summer and winter time convert correctly. A decision can be made only once. Request numbers read `MPFT-CS-{Id}`. |
+| Access control | Not signed in gives 401. A requester cannot decide a request, read the audit trail, or open another user's request (403). An admin cannot create a request. Each denial is audited exactly once. |
+| Sign-in | A wrong password and an unknown email give the same message; failures are audited; the cookie is `HttpOnly` and `SameSite=Strict`; logging out ends the session. |
+| Audit trail | Every action writes the right row, filters work, UK calendar days are respected, and the total is reported when more rows match than are shown. |
+| Email | The right email goes to the requester (or the test recipient). A failed send does not undo the decision and is recorded as `EmailFailed`. Text typed by users is HTML-escaped. |
+| Whole journey | Create, accept, second decision refused, requester sees the result, email sent, audit rows present, all over HTTP against the real app. |
+| Web app | The error summary (heading, links, focus), form fields and Yes/No questions, the sign-in and route guards, the header (the role shown for admins, and the tabs for each role), the decision form, and the new request form (dependent dropdowns, every validation message, the data sent). |
+
+### What they do not cover
+
+- **They run on in-memory SQLite, not SQL Server**, so they do not test the migrations or SQL Server's own behaviour. For example, searching the audit trail by user ignores letter case on SQL Server (its default), but SQLite is case sensitive, so that is not tested.
+- **Two admins deciding at the same moment** is not tested in parallel. A second decision made after the first is. The one-statement update that makes the parallel case safe was checked by hand with `curl` (see `docs/decisions.md`, M-09 and M-21).
+- **No end-to-end browser tests**, no visual checks, and no real SMTP delivery.
+
+To check that every test can fail, 168 deliberate breaks were made, one at a time, in throwaway copies of the code (for example allowing a second decision, skipping the ownership check, switching off HTML escaping, ignoring summer time, pre-selecting a Yes/No answer). For each test, the breaks that fail it were listed. That found weak spots, which were then fixed: an API test that no single break could fail, a case that only tested ASP.NET itself, behaviours that no test noticed (such as the UK-to-UTC conversion on a new request, which a winter date hides), and tests that worked out their expected value with the code being tested. **167 of the 168 breaks are now caught.** The one that is not (trimming spaces from the sign-in email) cannot be seen from a test, because a browser's email field removes the spaces itself. One API test, `WhenNotSignedIn_CreatingARequestReturns401`, fails only if two guards are removed together, and is marked as weak in the code.
 
 ## 10. Design decisions, assumptions and trade-offs
 

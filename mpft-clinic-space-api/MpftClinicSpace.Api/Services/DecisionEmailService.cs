@@ -10,7 +10,10 @@ public class DecisionEmailService(
 {
     public async Task SendAsync(int requestId)
     {
+        // AsNoTracking: always read what is saved in the database, never a copy this
+        // DbContext loaded earlier (which could still show the status before the decision).
         var request = await db.Requests
+            .AsNoTracking()
             .Include(r => r.Requester)
             .Include(r => r.Building).ThenInclude(b => b.Site)
             .SingleAsync(r => r.Id == requestId);

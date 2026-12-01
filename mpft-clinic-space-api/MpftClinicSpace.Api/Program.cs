@@ -70,3 +70,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Lets the automated tests start the whole app (WebApplicationFactory<Program>).
+public partial class Program;

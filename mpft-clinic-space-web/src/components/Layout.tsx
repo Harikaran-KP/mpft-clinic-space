@@ -33,7 +33,7 @@ function Layout() {
                     </Link>
                     {user && (
                         <div className="flex items-center gap-6">
-                            <span>{user.fullName}</span>
+                            <span>{user.fullName}{user.role === 'Admin' && ' (Administrator)'}</span>
                             <button type="button" onClick={handleSignOut} className="underline">Sign out</button>
                         </div>
                     )}
