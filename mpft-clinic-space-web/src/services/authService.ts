@@ -1,3 +1,5 @@
+import { csrfHeader } from './csrfHeader'
+
 export type User = {
   id: number
   fullName: string
@@ -8,7 +10,7 @@ export type User = {
 export async function login(email: string, password: string): Promise<User> {
   const response = await fetch('/api/auth/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...csrfHeader },
     body: JSON.stringify({ email, password }),
   })
 
@@ -19,7 +21,7 @@ export async function login(email: string, password: string): Promise<User> {
 }
 
 export async function logout(): Promise<void> {
-  await fetch('/api/auth/logout', { method: 'POST' })
+  await fetch('/api/auth/logout', { method: 'POST', headers: csrfHeader })
 }
 
 // Returns the signed-in user, or null if there is no valid session.

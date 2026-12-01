@@ -1,3 +1,5 @@
+import { csrfHeader } from './csrfHeader'
+
 export type CreateRequestData = {
   costCode: string
   budgetHolderName: string
@@ -71,7 +73,7 @@ export class ValidationError extends Error {
 export async function createRequest(data: CreateRequestData): Promise<RequestCreated> {
   const response = await fetch('/api/requests', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...csrfHeader },
     body: JSON.stringify(data),
   })
 
@@ -103,7 +105,7 @@ export async function decideRequest(
 ): Promise<void> {
   const response = await fetch(`/api/requests/${id}/decision`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...csrfHeader },
     body: JSON.stringify({ decision, reason }),
   })
 

@@ -11,7 +11,15 @@ namespace MpftClinicSpace.Api.Tests;
 // Runs the real app in memory and talks to it over HTTP, as the browser does.
 public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private HttpClient NewClient() =>
+    // Like the web app, every client sends the header that the API demands on calls that change data.
+    private HttpClient NewClient()
+    {
+        var client = NewClientWithoutCsrfHeader();
+        client.DefaultRequestHeaders.Add("X-Requested-With", "XMLHttpRequest");
+        return client;
+    }
+
+    private HttpClient NewClientWithoutCsrfHeader() =>
         factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
 
     private async Task<HttpClient> SignInAsync(string email, string password)
@@ -77,6 +85,50 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await NewClient().PostAsJsonAsync("/api/requests", ValidForm());
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // ---- cross-site request forgery ----
+
+    [Fact]
+    public async Task ACallThatChangesData_WithoutTheCustomHeader_IsRefused()
+    {
+        var client = await RileyAsync();
+        var forged = NewClientWithoutCsrfHeader();
+        // Same cookie as the signed-in client, as a forged request from another site would carry.
+        var cookie = (await client.PostAsJsonAsync("/api/auth/login", new { email = TestDb.RileyEmail, password = ApiFactory.RequesterPassword }))
+            .Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+        forged.DefaultRequestHeaders.Add("Cookie", cookie);
+
+        var before = (await client.GetFromJsonAsync<JsonElement>("/api/requests")).GetArrayLength();
+
+        var response = await forged.PostAsJsonAsync("/api/requests", ValidForm());
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var after = (await client.GetFromJsonAsync<JsonElement>("/api/requests")).GetArrayLength();
+        Assert.Equal(before, after); // nothing was created
+    }
+
+    [Fact]
+    public async Task SigningIn_WithoutTheCustomHeader_IsRefused()
+    {
+        var response = await NewClientWithoutCsrfHeader().PostAsJsonAsync("/api/auth/login",
+            new { email = TestDb.RileyEmail, password = ApiFactory.RequesterPassword });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AReadOnlyCall_WithoutTheCustomHeader_StillWorks()
+    {
+        var client = await RileyAsync();
+        var readOnly = NewClientWithoutCsrfHeader();
+        var cookie = (await client.PostAsJsonAsync("/api/auth/login", new { email = TestDb.RileyEmail, password = ApiFactory.RequesterPassword }))
+            .Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+        readOnly.DefaultRequestHeaders.Add("Cookie", cookie);
+
+        var response = await readOnly.GetAsync("/api/requests");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     // ---- signing in ----

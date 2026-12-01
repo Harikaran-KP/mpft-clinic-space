@@ -64,6 +64,26 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Protection against cross-site request forgery, on top of the SameSite=Strict cookie: any call that
+// changes data must carry a custom header. A page on another site cannot add one to a form post, and a
+// browser will not send one cross-origin unless the API allows it (it does not). The web app sends it.
+const string csrfHeader = "X-Requested-With";
+const string csrfValue = "XMLHttpRequest";
+app.Use(async (context, next) =>
+{
+    var method = context.Request.Method;
+    var changesData = !(HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method));
+
+    if (changesData && context.Request.Path.StartsWithSegments("/api") && context.Request.Headers[csrfHeader] != csrfValue)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(new { message = $"Requests that change data must send the header {csrfHeader}: {csrfValue}." });
+        return;
+    }
+
+    await next();
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 
