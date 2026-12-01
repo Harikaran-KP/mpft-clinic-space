@@ -1,0 +1,158 @@
+# MPFT Clinic Space
+
+A small internal web application for the MPFT Band 6 Applications Developer practical exercise.
+
+- **Requesters** sign in, raise a request for clinical space, and follow its status.
+- **Administrators** see every request, then accept or reject it. The requester is emailed the outcome.
+- Every important action is written to an append-only **audit trail**.
+
+| Part | Folder | Technology |
+|---|---|---|
+| API | [`mpft-clinic-space-api`](mpft-clinic-space-api) | ASP.NET Core Web API (.NET 10, C#), EF Core, SQL Server |
+| Web app | [`mpft-clinic-space-web`](mpft-clinic-space-web) | React, TypeScript, Vite, Tailwind CSS, styled to the NHS Design System |
+| Decisions | [`docs/decisions.md`](docs/decisions.md) | Every decision, assumption and trade-off, with reasons |
+
+---
+
+## 1. What you need installed
+
+| Tool | Version | Check with |
+|---|---|---|
+| .NET SDK | 10.0 or later | `dotnet --version` |
+| Node.js | 22.12 or later (20.19+ also works) | `node --version` |
+| SQL Server | LocalDB (see below), or SQL Server in Docker | `sqllocaldb info` |
+
+**LocalDB** ships with Visual Studio (the "ASP.NET and web development" workload) and with SQL Server Express. A normal Windows developer machine already has it.
+
+## 2. Get the code
+
+```powershell
+git clone https://github.com/Harikaran-KP/mpft-clinic-space.git
+cd mpft-clinic-space
+```
+
+## 3. Database
+
+You do **not** need to run any SQL script. On first start in the Development environment the API:
+
+1. creates the database `MpftClinicSpace` and its tables (EF Core migrations), then
+2. loads the starting data: 11 regions, 22 sites, 44 buildings and 14 users (from the exercise spreadsheet).
+
+It only fills tables that are empty, so it is safe to start the API repeatedly.
+
+### Option A: SQL Server LocalDB (default, nothing to configure)
+
+The default connection string is in `mpft-clinic-space-api/MpftClinicSpace.Api/appsettings.json`:
+
+```
+Server=(localdb)\MSSQLLocalDB;Database=MpftClinicSpace;Trusted_Connection=True;TrustServerCertificate=True
+```
+
+It uses your Windows login, so there is no password to set.
+
+### Option B: SQL Server in Docker
+
+> The author has not run this route (the image was not available on the development machine), so treat it as a starting point.
+
+```powershell
+docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=Your_strong_Passw0rd" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest
+```
+
+Then point the API at it. This keeps the setting on your machine and out of git:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=MpftClinicSpace;User Id=sa;Password=Your_strong_Passw0rd;TrustServerCertificate=True" --project mpft-clinic-space-api/MpftClinicSpace.Api
+```
+
+### Start again from an empty database
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "ALTER DATABASE MpftClinicSpace SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE MpftClinicSpace"
+```
+
+The next start of the API recreates and reseeds it.
+
+## 4. Run the API
+
+```powershell
+dotnet run --project mpft-clinic-space-api/MpftClinicSpace.Api --launch-profile http
+```
+
+Wait for `Now listening on: http://localhost:5179`. The first start takes a few seconds longer, because it creates the database and hashes the 14 passwords.
+
+## 5. Run the web app
+
+In a second terminal:
+
+```powershell
+cd mpft-clinic-space-web
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. The web app forwards `/api` calls to the API on port 5179, so the browser only ever sees one address (this is also why sign-in cookies work without any CORS setup). If you see **Bad Gateway**, the API is not running.
+
+## 6. Sign in
+
+These are the exercise's sample users. The passwords are public test data and are stored in the database only as BCrypt hashes.
+
+| Role | Emails | Password |
+|---|---|---|
+| Administrator | `pat.jones`, `aman.singh`, `sam.taylor`, `jordan.brown` `@example.nhs.uk` | `AdminPass!23` |
+| Requester | `riley.green`, `alex.evans`, `morgan.wood`, `sara.khan`, `jamie.clarke`, `lee.wilson`, `casey.hughes`, `taylor.patel`, `drew.cooper`, `kai.morris` `@example.nhs.uk` | `Password123!` |
+
+## 7. Try the main journey
+
+1. Sign in as **riley.green@example.nhs.uk**. Open **New request** and submit the empty form to see the validation errors, then complete it (the start must be in the future) and submit. Check **My requests**: the new request shows as *Submitted*.
+2. Sign out. Sign in as **pat.jones@example.nhs.uk**. Open **All requests** (try the search, status filter and sort), open the new request, optionally type a reason, and **Accept** or **Reject** it. A decision is final, and the request's *History* shows what happened.
+3. Open **Audit trail** to see every action. Filter by action, user, request number or date.
+4. Sign back in as the requester: the status and the reason now show.
+
+## 8. Email notifications
+
+When a request is accepted or rejected the requester is emailed. Real mail servers are not needed to see this:
+
+- **Every notification is saved** as an HTML file in `mpft-clinic-space-api/MpftClinicSpace.Api/sent-emails/` (ignored by git). Open it in a browser. To keep a copy as a PDF, print it to PDF.
+- The request's **History** and the **Audit trail** record each email as `EmailSent` (or `EmailFailed` with the reason), with the actor `system`.
+- The sample users have fake `@example.nhs.uk` addresses, so to send to a real inbox set a **test recipient**. Every email then goes to that address instead, with a "Test mode" note saying who it was meant for:
+
+  ```powershell
+  dotnet user-secrets set "Email:TestRecipient" "you@example.com" --project mpft-clinic-space-api/MpftClinicSpace.Api
+  ```
+
+- To also send over SMTP, set `Email:Smtp:Host`, `Email:Smtp:User` and `Email:Smtp:Password` the same way (optional: `Port`, default 587, `EnableSsl`, default true, and `From`). Restart the API afterwards.
+
+> **Tested:** the file route, the test recipient, and a failing SMTP server (the decision still saves and `EmailFailed` is recorded). **Not tested:** delivery through a real SMTP server.
+
+## 9. Automated tests
+
+Automated tests are added in the next commit; this section will explain how to run them.
+
+## 10. Design decisions, assumptions and trade-offs
+
+The full list, with the alternatives considered, is in **[`docs/decisions.md`](docs/decisions.md)**. The ones that matter most:
+
+- **Stack:** React + TypeScript and ASP.NET Core / SQL Server, matching the team's core stack. A single-page app talking to its own API.
+- **Sign-in:** cookie authentication (`HttpOnly`, `SameSite=Strict`) with BCrypt-hashed passwords. Production would use Microsoft Entra, as the handout says.
+- **Access control in three layers:** signed in, role (`Admin` / `Requester`), and ownership (a requester can only open their own requests). The API enforces all of it; hiding links in the web app is only a convenience.
+- **A decision is final:** one SQL statement checks the status and changes it, so two admins cannot both decide the same request. Only requests still *Submitted* can be decided.
+- **Audit trail:** an append-only table written in the same transaction as the change it records. It covers sign-ins (including failures), request created, viewed by an admin, accepted, rejected, access denied, and every email. Only admins can see it.
+- **Request numbers** are the database `Id`, shown as `MPFT-CS-{Id}`, and are not stored separately.
+- **Times** are stored as UTC and entered and shown as UK time (Europe/London). The screens assume users are in the UK.
+- **Data model:** `Users`, `Regions`, `Sites`, `Buildings`, `Requests`, `AuditLogs`. A request points only at its building; site and region follow from it.
+- **Scope kept small on purpose:** no sign-up, password reset, editing or cancelling a request, availability or double-booking checks, or paging on the audit trail (it shows the newest 200 and the total).
+- **NHS Design System:** colours, focus states, error summary, form patterns and accessibility were checked against the NHS service manual and built with Tailwind and plain HTML elements. It is "in the style of" the NHS Design System, not the official components.
+
+## 11. AI-assisted development
+
+Claude Code (Anthropic) was used throughout: to scaffold and draft code, to review it, to write documentation, and to check the UI against the NHS service manual. I (the author) chose the stack and scope, made and approved every decision recorded in `docs/decisions.md`, and reviewed the code. Output was checked by running it: API behaviour with `curl` (including access rules and two admins deciding at the same moment), and the screens in a browser. The working rules given to the assistant are in [`CLAUDE.md`](CLAUDE.md).
+
+## 12. Troubleshooting
+
+| Problem | Likely cause and fix |
+|---|---|
+| `Bad Gateway` in the browser | The API is not running. Start it (step 4). |
+| API stops with *"specified LocalDB instance does not exist"* or a login error | LocalDB is not installed or not usable. Install it, or use the Docker option (section 3, Option B). |
+| `Failed to determine the https port for redirect` | A normal warning when running over plain HTTP. Ignore it. |
+| Audit trail or lists are empty after pulling new code | Restart the API: the running copy is older than the web app. |
+| Port 5173 or 5179 already in use | Stop the other program, or change the port in `vite.config.ts` / `launchSettings.json`. |
