@@ -61,6 +61,19 @@ public sealed class TestDb : IDisposable
         BuildingId = region.Sites[0].Buildings[0].Id;
     }
 
+    // The next date, in the future, when the UK clocks go forward (the last Sunday of March).
+    // On that day 01:00 to 02:00 UK time does not exist.
+    public static DateTime NextClocksForwardDay()
+    {
+        var now = DateTime.UtcNow;
+        for (var year = now.Year; ; year++)
+        {
+            var day = new DateTime(year, 3, 31);
+            while (day.DayOfWeek != DayOfWeek.Sunday) day = day.AddDays(-1);
+            if (day > now.AddDays(1)) return day;
+        }
+    }
+
     // A valid form, starting at 10:00 UK time a number of days from now.
     public CreateSpaceRequest ValidForm(int daysAhead = 10)
     {

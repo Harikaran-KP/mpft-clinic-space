@@ -26,13 +26,25 @@ public class RequestService(AppDbContext db, AuditService audit, DecisionEmailSe
     {
         var errors = new Dictionary<string, string>();
 
-        if (UkToUtc(startLocal) < nowUtc)
+        // A time skipped by the spring clock change cannot be converted, so check for it first.
+        if (IsSkippedUkTime(startLocal))
+            errors["Start"] = SkippedTimeMessage;
+        else if (UkToUtc(startLocal) < nowUtc)
             errors["Start"] = "Start date and time must not be in the past.";
-        if (endLocal <= startLocal)
+
+        if (IsSkippedUkTime(endLocal))
+            errors["End"] = SkippedTimeMessage;
+        else if (endLocal <= startLocal)
             errors["End"] = "End date and time must be after the start.";
 
         return errors;
     }
+
+    private const string SkippedTimeMessage = "That time does not exist, because the clocks go forward then. Choose a different time.";
+
+    // In spring the UK clocks jump from 01:00 to 02:00, so times such as 01:30 never happen.
+    public static bool IsSkippedUkTime(DateTime localTime) =>
+        London.IsInvalidTime(DateTime.SpecifyKind(localTime, DateTimeKind.Unspecified));
 
     // Returns the new request's Id, or the validation errors.
     public async Task<(int? Id, Dictionary<string, string> Errors)> CreateAsync(
@@ -201,6 +213,7 @@ public class RequestService(AppDbContext db, AuditService audit, DecisionEmailSe
     }
 
     // Times from the form are UK local time; the database stores UTC.
+    // In autumn the 01:00 to 02:00 hour happens twice; the later (standard time) reading is used.
     public static DateTime UkToUtc(DateTime localTime) =>
         TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localTime, DateTimeKind.Unspecified), London);
 }

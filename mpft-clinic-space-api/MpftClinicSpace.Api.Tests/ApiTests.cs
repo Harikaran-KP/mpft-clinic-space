@@ -265,6 +265,22 @@ public class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task CreatingARequest_AtATimeThatNeverHappens_Returns400NotAServerError()
+    {
+        var riley = await RileyAsync();
+        var form = JsonSerializer.Deserialize<Dictionary<string, object?>>(JsonSerializer.Serialize(ValidForm()))!;
+        var skipped = TestDb.NextClocksForwardDay().AddHours(1).AddMinutes(30); // 01:30 UK on the day the clocks go forward
+        form["start"] = skipped.ToString("yyyy-MM-ddTHH:mm");
+        form["end"] = skipped.AddHours(2).ToString("yyyy-MM-ddTHH:mm");
+
+        var response = await riley.PostAsJsonAsync("/api/requests", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await JsonOf(response)).GetProperty("errors");
+        Assert.Contains("does not exist", errors.GetProperty("Start")[0].GetString());
+    }
+
+    [Fact]
     public async Task CreatingARequest_WithImpossibleTimesOrBuilding_Returns400()
     {
         var riley = await RileyAsync();

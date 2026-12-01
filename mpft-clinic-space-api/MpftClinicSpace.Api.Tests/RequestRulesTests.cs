@@ -52,6 +52,54 @@ public class RequestRulesTests
         Assert.Equal(expectStartError, errors.ContainsKey("Start"));
     }
 
+    // In 2027 the UK clocks go forward on Sunday 28 March: 01:00 becomes 02:00, so 01:30 never happens.
+    private static readonly DateTime LongBefore = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Validate_AStartThatNeverHappens_GivesAClearErrorInsteadOfCrashing()
+    {
+        var errors = RequestService.Validate(new DateTime(2027, 3, 28, 1, 30, 0), new DateTime(2027, 3, 28, 3, 0, 0), LongBefore);
+
+        Assert.Contains("does not exist", errors["Start"]);
+        Assert.DoesNotContain("End", errors.Keys);
+    }
+
+    [Fact]
+    public void Validate_AnEndThatNeverHappens_GivesAClearErrorInsteadOfCrashing()
+    {
+        var errors = RequestService.Validate(new DateTime(2027, 3, 28, 0, 30, 0), new DateTime(2027, 3, 28, 1, 30, 0), LongBefore);
+
+        Assert.Contains("does not exist", errors["End"]);
+        Assert.DoesNotContain("Start", errors.Keys);
+    }
+
+    [Theory]
+    [InlineData(0, 59)] // the last minute before the clocks go forward
+    [InlineData(2, 0)]  // the first minute after
+    public void Validate_TimesJustOutsideTheSkippedHour_AreFine(int hour, int minute)
+    {
+        var start = new DateTime(2027, 3, 28, hour, minute, 0);
+
+        // Three hours long, so the end is also clear of the skipped hour (00:59 + 1 hour would be 01:59).
+        Assert.Empty(RequestService.Validate(start, start.AddHours(3), LongBefore));
+    }
+
+    [Fact]
+    public void Validate_ATimeThatHappensTwiceInAutumn_IsAllowed()
+    {
+        // 25 October 2026: the clocks go back, so 01:30 happens twice.
+        var start = new DateTime(2026, 10, 25, 1, 30, 0);
+
+        Assert.Empty(RequestService.Validate(start, start.AddHours(2), LongBefore));
+    }
+
+    [Fact]
+    public void UkToUtc_ATimeThatHappensTwiceInAutumn_IsReadAsTheLaterOne()
+    {
+        // The first 01:30 is 00:30 UTC (still summer time); the second is 01:30 UTC. The later is used.
+        Assert.Equal(new DateTime(2026, 10, 25, 1, 30, 0), RequestService.UkToUtc(new DateTime(2026, 10, 25, 1, 30, 0)));
+    }
+
     [Theory]
     [InlineData("2026-12-15T09:00:00", "2026-12-15T09:00:00")] // winter: UK time equals UTC
     [InlineData("2026-07-01T09:00:00", "2026-07-01T08:00:00")] // summer: UK time is one hour ahead of UTC

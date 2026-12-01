@@ -55,6 +55,21 @@ public class RequestServiceTests
     }
 
     [Fact]
+    public async Task Create_AtATimeSkippedWhenTheClocksGoForward_IsRefusedWithoutCrashing()
+    {
+        using var t = new TestDb();
+        var form = t.ValidForm();
+        form.Start = TestDb.NextClocksForwardDay().AddHours(1).AddMinutes(30); // 01:30 UK, which never happens
+        form.End = form.Start.Value.AddHours(2);
+
+        var (id, errors) = await t.Requests.CreateAsync(t.RileyId, TestDb.RileyEmail, form);
+
+        Assert.Null(id);
+        Assert.Contains("does not exist", errors["Start"]);
+        Assert.Empty(t.Db.Requests);
+    }
+
+    [Fact]
     public async Task Create_StartInThePast_SavesNothing()
     {
         using var t = new TestDb();
