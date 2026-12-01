@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme {
+  --color-nhs-blue: #005eb8;
+  --color-nhs-dark-blue: #003087;
+  --color-nhs-green: #007f3b;
+  --color-nhs-red: #d5281b;
+  --color-nhs-grey: #f0f4f5;
+  --color-nhs-yellow: #ffeb3b;
+  --color-nhs-text: #212b32;
+  --color-nhs-secondary-text: #4c6272;
+  --color-nhs-input-border: #4c6272;
+  --color-nhs-border: #d8dde0;
+  --color-nhs-pale-blue: #ccdff1;
+  --color-nhs-pale-green: #cce5d8;
+  --color-nhs-dark-green: #004c23;
+  --color-nhs-pale-red: #f7d4d1;
+  --color-nhs-dark-red: #801810;
+  --font-sans: Arial, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-nhs-grey);
+    color: var(--color-nhs-text);
+    font-size: 1rem;
+  }
+
+  /* NHS body text is 19px on larger screens and 16px on small screens. */
+  @media (min-width: 769px) {
+    body {
+      font-size: 1.1875rem;
+    }
+  }
+
+  /* NHS link states, for links inside the page content. */
+  main a {
+    color: var(--color-nhs-blue);
+    text-decoration: underline;
+  }
+  main a:visited {
+    color: #330072;
+  }
+  main a:hover {
+    color: #7c2855;
+  }
+  main a:active {
+    color: #002f5c;
+  }
+
+  /* One look for every table (requests, audit trail, request history). */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    text-align: left;
+  }
+  th,
+  td {
+    padding: 0.75rem;
+    vertical-align: top;
+  }
+  th {
+    white-space: nowrap;
+  }
+  thead tr {
+    border-bottom: 2px solid var(--color-nhs-text);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--color-nhs-border);
+  }
+}
+
+/*
+  NHS focus states: yellow with a dark bar. These rules are deliberately outside the
+  Tailwind layers, so they win over utility classes such as bg-nhs-green without !important.
+*/
+a:focus-visible,
+button:focus-visible {
+  background-color: var(--color-nhs-yellow);
+  border-color: var(--color-nhs-yellow);
+  box-shadow: 0 -2px var(--color-nhs-yellow), 0 4px var(--color-nhs-text);
+  color: var(--color-nhs-text);
+  outline: 4px solid transparent;
+}
+
+/* Text boxes and dropdowns: a dark border inside a yellow ring. */
+input:not([type='radio']):not([type='checkbox']):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-nhs-text);
+  outline: 4px solid var(--color-nhs-yellow);
+  outline-offset: 0;
+}
+
+input[type='radio']:focus-visible,
+input[type='checkbox']:focus-visible,
+[tabindex='-1']:focus {
+  outline: 4px solid var(--color-nhs-yellow);
+  outline-offset: 0;
+}

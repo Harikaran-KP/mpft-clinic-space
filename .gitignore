@@ -1,0 +1,13 @@
+# .NET build output
+bin/
+obj/
+.vs/
+
+# Editor settings
+.vscode/
+
+# Emails written by the app in development (a sample is kept in docs/)
+sent-emails/
+
+# Node (mpft-clinic-space-web/ has its own .gitignore too)
+node_modules/

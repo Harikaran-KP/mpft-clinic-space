@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/mpft-clinic-space-api/">
+    <Project Path="mpft-clinic-space-api/MpftClinicSpace.Api.Tests/MpftClinicSpace.Api.Tests.csproj" />
+    <Project Path="mpft-clinic-space-api/MpftClinicSpace.Api/MpftClinicSpace.Api.csproj" />
+  </Folder>
+</Solution>
