@@ -83,10 +83,71 @@ The ten decisions that matter most (click a row number to jump to it; each row h
 `Id`, `TimestampUtc`, `ActorUserId` (nullable FK -> Users), `ActorEmail`, `Action`, `EntityType`, `EntityId`, `Details`, `IpAddress`
 
 ### Relationships
+
+How the six tables connect. `PK` is the primary key, `FK` a foreign key, `UK` a unique value. Read each line as "one X has many Y".
+
+```mermaid
+erDiagram
+    REGIONS  ||--o{ SITES      : "has many"
+    SITES    ||--o{ BUILDINGS  : "has many"
+    BUILDINGS ||--o{ REQUESTS  : "is requested in"
+    USERS    ||--o{ REQUESTS   : "raises (requesters)"
+    USERS    |o--o{ AUDITLOGS  : "performs"
+
+    USERS {
+        int Id PK
+        string FullName
+        string Email UK
+        string PasswordHash
+        string Role "Requester or Admin"
+    }
+    REGIONS {
+        int Id PK
+        string Name UK
+    }
+    SITES {
+        int Id PK
+        int RegionId FK
+        string Name
+    }
+    BUILDINGS {
+        int Id PK
+        int SiteId FK
+        string Name
+    }
+    REQUESTS {
+        int Id PK
+        int RequesterId FK
+        int BuildingId FK
+        string CostCode
+        datetime StartUtc
+        datetime EndUtc
+        string Status "Submitted, Accepted or Rejected"
+    }
+    AUDITLOGS {
+        long Id PK
+        int ActorUserId FK "optional"
+        string Action
+        string EntityType "soft link, no FK"
+        int EntityId "soft link, no FK"
+    }
 ```
-Regions 1 --- * Sites 1 --- * Buildings 1 --- * Requests * --- 1 Users (requester)
-AuditLogs * --- 0..1 Users (actor);  AuditLogs refers to records by EntityType + EntityId (no FK)
-```
+
+| Table | Relates to | Type | Plain words | If the parent is deleted |
+|---|---|---|---|---|
+| Regions | Sites | One to many | One region has many sites; a site belongs to one region | Its sites are deleted too (EF default for a required link) |
+| Sites | Buildings | One to many | One site has many buildings; a building belongs to one site | Its buildings are deleted too (EF default) |
+| Buildings | Requests | One to many | One building can have many requests; a request is for one building | Blocked while requests exist (Restrict) |
+| Users (requesters) | Requests | One to many | One requester can raise many requests; a request has one requester | Blocked while requests exist (Restrict) |
+| Users (any role) | AuditLogs | One to many, optional | One user can have many audit rows; a row has at most one user (none for a failed sign-in with an unknown email) | Blocked while audit rows exist (Restrict) |
+| Requests | AuditLogs | One to many, **no foreign key** | One request has many audit rows (created, viewed, decided, email sent). The row names it with `EntityType` + `EntityId` | Not enforced, so the log can never be changed by editing requests |
+
+**Things worth knowing**
+
+- **No one-to-one and no many-to-many tables.** A request is for one building and one time window (A-03), and a user has a single role held as a column on `Users` (M-03), so no link tables are needed.
+- **Admins are in `Users`** (Role = `Admin`). They never raise requests, so they have no link to `Requests`. Their link is through `AuditLogs`: each decision and each view of a request is a row with the admin as actor. `Requests` has no "decided by" column, so who decided is read from the audit trail (a trade-off: simpler table, but "who decided" is not a plain join).
+- **Site and Region of a request are not stored on it.** They are reached through the building: Request, then Building, then Site, then Region (M-02).
+- **Why the audit log has no foreign key to Requests:** it is append-only history, and a hard link would let a change to requests reach into the log.
 
 ### Data model decisions
 
