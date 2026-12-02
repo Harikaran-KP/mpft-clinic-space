@@ -22,6 +22,81 @@ A small internal web application for the MPFT Band 6 Applications Developer prac
 | Demonstrating email notifications | [8. Email notifications](#8-email-notifications) |
 | Assumptions, design decisions and trade-offs | [10](#10-design-decisions-assumptions-and-trade-offs), and in full in [`docs/decisions.md`](docs/decisions.md) |
 | AI-assisted development tools used | [11. AI-assisted development](#11-ai-assisted-development) |
+| Screenshots and other evidence | [Evidence](#evidence) |
+| Everything else the handout asks for | [Coverage of the handout](#coverage-of-the-handout) |
+
+## Coverage of the handout
+
+Every item in the exercise handout, and where it is met. Decision numbers (D-, M-, A-) point to [`docs/decisions.md`](docs/decisions.md).
+
+### Core workflow
+
+| Handout asks for | Status | How it is met |
+|---|---|---|
+| Requester: sign in, create a request, see own requests and their status, open one request | Done | Sign-in page, **New request** form, **My requests** list with status tags, and a request details page. A requester can open only their own requests |
+| Administrator: sign in, see all requests, open one, accept or reject | Done | **All requests** list, and a details page with a **Decision** panel (Accept or Reject, with an optional reason). A decision is final |
+| Simple username and password sign-in, passwords stored securely, a role on the user | Done | Email and password, BCrypt hashes (work factor 12), a `Role` column (`Requester` or `Admin`) and a cookie session (D-04, D-13, M-03). Microsoft Entra is not built, as the handout says, and is named in the decisions as the live-environment choice |
+| Data model: users and roles, regions, sites, buildings, requests, the three statuses, sink, couch and free text | Done | Six tables, with the relationships drawn in the [data model](docs/decisions.md#2-data-model). Regions, sites and buildings (11, 22 and 44) and the 14 users are loaded from the supplied spreadsheet |
+| Request form shows the requester's name and email from their account | Done | A read-only "Your details" section |
+| Cost code, budget holder name and email | Done | Required fields with length and email-format checks |
+| Region, then Site, then Building, as dependent selections | Done | Each list is filled from the one before it, and changing a parent clears its child |
+| Start and end date and time | Done | The start must be in the future and the end after the start. Times are UK time (A-11, D-29) |
+| Sink required, clinical couch required (Yes or No), optional free text | Done | Yes and No are not pre-selected, so each must be answered. The API requires them too (D-28) |
+| Accept placeholder Terms and Conditions before submitting | Done | Placeholder terms and a required checkbox |
+| Stored as *Submitted* and shown in My Requests | Done | See the requester video under [Evidence](#evidence) |
+| Accept or reject updates the status, **emails the requester**, and updates My Requests | Done | The status and its audit row are saved in one transaction. The email is sent afterwards, and a failure never undoes the decision. See [section 8](#8-email-notifications) |
+| Email: configurable SMTP, or a local capture such as a file | Done, both | Always saved as an HTML file, and also sent over SMTP if configured. A test recipient can redirect mail to a real inbox. Delivery through a real SMTP server was not tested |
+| An interface for signing in, creating, my requests and details, all requests, and reviewing and deciding | Done | A React single-page app in the NHS Design System style |
+
+### Validation and quality
+
+| Handout asks for | Status | How it is met |
+|---|---|---|
+| Appropriate form validation | Done | Checked in the browser for quick feedback and again in the API, which is the check that counts. Errors appear in an NHS-style summary above the heading, with a link to each field |
+| Basic role-based access control | Done, in three layers | Signed in, role, and ownership. The API enforces all three, not just the screens, and every denial is audited (D-14) |
+| Sensible error handling | Done | Clear 400, 401, 403, 404 and 409 answers, one message for any failed sign-in, and a clear message when two admins try to decide the same request |
+| Clear documentation and local setup instructions | Done | This README, with the LocalDB database set up automatically, and every decision and assumption in [`docs/decisions.md`](docs/decisions.md) |
+| Maintainability and application structure | Done | API: controllers, DTOs, services and entities kept apart. Web: pages, reusable components, services (all API calls) and context (D-17) |
+| Automated testing | Done | 128 tests, each checked by deliberately breaking the code. See [section 9](#9-automated-tests) |
+
+### Optional enhancements (all done)
+
+| Handout suggests | Status | How it is met |
+|---|---|---|
+| Search, filtering or sorting of the administrator list | Done | Search by reference, requester, building, site or region, a status filter and a sort order (D-22) |
+| Audit information such as created and updated timestamps | Done, and more | Created and updated times on every request, plus an append-only **audit trail** of sign-ins (including failures), requests created, viewed and decided, emails sent and access denied. It can be filtered by action, user, request number and date |
+| Accessibility considerations | Done | Native HTML elements, labelled fields, an error summary that takes focus, NHS focus states, page titles and a skip link (D-19, D-23) |
+| Clear separation of concerns | Done | See "Maintainability and application structure" above |
+
+### Beyond the handout
+
+- Protection against cross-site request forgery, and a limit on sign-in attempts (D-26, D-27).
+- A decision is made in one atomic step, so two admins cannot both decide the same request (D-07).
+- UK clock-change times that do not exist are refused with a clear message (D-29).
+- Buttons that call the API show a wait state, so a double click cannot send twice.
+
+### Not covered, on purpose
+
+Sign-up, password reset, editing or cancelling a request, availability or double-booking checks (A-05, A-06, A-10), testing of real SMTP delivery, and Microsoft Entra. Each is explained in the decisions, with its trade-off.
+
+## Evidence
+
+Everything the handout asks to see is in [`docs/Evidences`](docs/Evidences). The file names say what each one shows. The videos have a short caption card before each step.
+
+| Handout asks for | Evidence |
+|---|---|
+| The login experience | [Sign-in page](docs/Evidences/Login%20page%20-%20Admin.png), [signing in](docs/Evidences/Logging%20in%20Page%20-%20Admin.png), [validation errors](docs/Evidences/Login%20Page%20-%20Error.png). Both videos also start with signing in |
+| Creation of a clinical space request | [Video: requester raises a request](docs/Evidences/Requester%20Raising%20Request%20%28captioned%29.mp4) (fills in the form, sees the errors, fixes them and submits) |
+| The My Requests view and request statuses | [My requests](docs/Evidences/My%20Requests%20-%20Requester.png), and the same video |
+| The administrator request view and accept/reject process | [All requests](docs/Evidences/All%20Requests%20Page%20%28with%20search%2C%20filtering%20%26%20sorting%29%20-%20Admin.png), [filtered and sorted](docs/Evidences/Filtered%20and%20Sorted%20Requests%20-%20Admin.png), [Video: admin accepts and rejects](docs/Evidences/Request%20Approval%20%26%20Rejection%20-%20Administrator%20%28captioned%29.mp4) |
+| An email notification, or its development equivalent | Accepted: [screenshot](docs/Evidences/System%20Generated%20Email%20-%20Request%20Acceptance%20%28screenshot%29.png), [PDF](docs/Evidences/Email%20-%20Request%20MPFT-CS-4%20accepted.pdf), [saved file](docs/Evidences/System%20Generated%20Email%20-%20Request%20Acceptance%20-riley.green%40example.nhs.uk.html). Rejected: [screenshot](docs/Evidences/System%20Generated%20Email%20-%20Request%20Rejection%20%28screenshot%29.png), [PDF](docs/Evidences/Email%20-%20Request%20MPFT-CS-3%20rejected.pdf), [saved file](docs/Evidences/System%20Generated%20Email%20-%20Request%20Rejection%20-riley.green%40example.nhs.uk.html) |
+
+Also shown:
+
+| Extra | Evidence |
+|---|---|
+| Audit trail with filters | [Video: audit trail](docs/Evidences/Audit%20Trail%20-%20Administrator%20%28captioned%29.mp4) |
+| Role-based access: a requester cannot open another requester's request | [Access denied screenshot](docs/Evidences/Access%20Denied%20-%20Requester%20-%20Viewing%20other%20requester's%20request%20by%20changing%20url%20parameter.png) |
 
 ---
 
