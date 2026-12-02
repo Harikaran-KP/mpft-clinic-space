@@ -28,6 +28,16 @@ describe('LoginPage', () => {
     expect(summary.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('shows "Signing in…" and disables the button while the server is answering', async () => {
+    renderWithApp(<LoginPage />, { signIn: vi.fn().mockReturnValue(new Promise(() => {})) })
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'riley.green@example.nhs.uk')
+    await userEvent.type(screen.getByLabelText('Password'), 'Password123!')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(screen.getByRole('button', { name: 'Signing in…' })).toBeDisabled()
+  })
+
   // (The page also trims the email, but a browser's email field already strips spaces, so a test
   // cannot show the difference.)
   it('signs in with the email and the password as typed', async () => {

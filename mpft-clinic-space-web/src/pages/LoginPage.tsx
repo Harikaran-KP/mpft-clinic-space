@@ -64,7 +64,7 @@ function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           error={errorFor('password')}
         />
-        <Button type="submit" disabled={submitting}>Sign in</Button>
+        <Button type="submit" disabled={submitting}>{submitting ? 'Signing in…' : 'Sign in'}</Button>
       </form>
     </>
   )

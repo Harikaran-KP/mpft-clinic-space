@@ -10,11 +10,12 @@ type Props = {
 // Shown to admins while a request is still Submitted.
 function DecisionForm({ requestId, onDecided }: Props) {
   const [reason, setReason] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [deciding, setDeciding] = useState<'Accepted' | 'Rejected' | null>(null)
+  const submitting = deciding !== null
   const [error, setError] = useState('')
 
   async function decide(decision: 'Accepted' | 'Rejected') {
-    setSubmitting(true)
+    setDeciding(decision)
     setError('')
     try {
       await decideRequest(requestId, decision, reason)
@@ -22,7 +23,7 @@ function DecisionForm({ requestId, onDecided }: Props) {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
     } finally {
-      setSubmitting(false)
+      setDeciding(null)
     }
   }
 
@@ -39,9 +40,11 @@ function DecisionForm({ requestId, onDecided }: Props) {
         className="mb-4 w-full border-2 border-nhs-input-border bg-white px-3 py-2" />
 
       <div className="flex gap-4">
-        <Button type="button" disabled={submitting} onClick={() => decide('Accepted')}>Accept request</Button>
+        <Button type="button" disabled={submitting} onClick={() => decide('Accepted')}>
+          {deciding === 'Accepted' ? 'Accepting…' : 'Accept request'}
+        </Button>
         <Button type="button" variant="danger" disabled={submitting} onClick={() => decide('Rejected')}>
-          Reject request
+          {deciding === 'Rejected' ? 'Rejecting…' : 'Reject request'}
         </Button>
       </div>
     </form>

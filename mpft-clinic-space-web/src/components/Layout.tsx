@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
@@ -16,8 +17,12 @@ function Layout() {
     const { user, signOut } = useAuth()
     const navigate = useNavigate()
 
+    const [signingOut, setSigningOut] = useState(false)
+
     async function handleSignOut() {
+        setSigningOut(true)
         await signOut()
+        setSigningOut(false)
         navigate('/login')
     }
 
@@ -34,7 +39,9 @@ function Layout() {
                     {user && (
                         <div className="flex items-center gap-6">
                             <span>{user.fullName}{user.role === 'Admin' && ' (Administrator)'}</span>
-                            <button type="button" onClick={handleSignOut} className="underline">Sign out</button>
+                            <button type="button" onClick={handleSignOut} disabled={signingOut} className="cursor-pointer underline disabled:cursor-wait disabled:text-nhs-yellow">
+                                {signingOut ? 'Signing out…' : 'Sign out'}
+                            </button>
                         </div>
                     )}
                 </div>

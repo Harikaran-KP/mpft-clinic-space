@@ -55,7 +55,17 @@ describe('DecisionForm', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Accept request' }))
 
-    expect(screen.getByRole('button', { name: 'Accept request' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Accepting…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Reject request' })).toBeDisabled()
+  })
+
+  it('says "Rejecting…" on the reject button while the rejection is being saved', async () => {
+    vi.mocked(decideRequest).mockReturnValue(new Promise(() => {}))
+    render(<DecisionForm requestId={7} onDecided={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reject request' }))
+
+    expect(screen.getByRole('button', { name: 'Rejecting…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Accept request' })).toBeDisabled()
   })
 })
